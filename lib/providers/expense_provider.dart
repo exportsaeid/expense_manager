@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/expense.dart';
 import '../database/db_helper.dart';
+import '../utils/persian_date_helper.dart';
 
 class ExpenseProvider with ChangeNotifier {
   List<Expense> _expenses = [];
@@ -34,10 +35,17 @@ class ExpenseProvider with ChangeNotifier {
     await loadExpenses();
   }
 
-  double getTotalForMonth(int year, int month) {
+  /// مجموع هزینه‌های یک ماه شمسی (سال و ماه جلالی)
+  double getTotalForJalaliMonth(int jalaliYear, int jalaliMonth) {
     return _expenses
-        .where((e) => e.date.year == year && e.date.month == month)
+        .where((e) =>
+            PersianDateHelper.isInJalaliMonth(e.date, jalaliYear, jalaliMonth))
         .fold(0.0, (sum, e) => sum + e.amount);
+  }
+
+  /// سازگاری با کد قدیمی
+  double getTotalForMonth(int year, int month) {
+    return getTotalForJalaliMonth(year, month);
   }
 
   Map<String, double> getCategoryTotals({DateTime? start, DateTime? end}) {

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:shamsi_date/shamsi_date.dart';
+import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../providers/expense_provider.dart';
 import '../utils/currency_formatter.dart';
+import '../utils/persian_date_helper.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -16,176 +17,65 @@ class _ReportScreenState extends State<ReportScreen> {
   late DateTime _startDate;
   late DateTime _endDate;
 
-  static const _monthNames = [
-    'فروردین',
-    'اردیبهشت',
-    'خرداد',
-    'تیر',
-    'مرداد',
-    'شهریور',
-    'مهر',
-    'آبان',
-    'آذر',
-    'دی',
-    'بهمن',
-    'اسفند',
-  ];
-
   @override
   void initState() {
     super.initState();
     final now = Jalali.now();
-    _startDate = Jalali(now.year, now.month, 1).toDateTime();
-    _endDate = DateTime.now();
-  }
-
-  String _formatJalali(DateTime date) {
-    final jalali = date.toJalali();
-    return '${jalali.year}/${jalali.month.toString().padLeft(2, '0')}/${jalali.day.toString().padLeft(2, '0')}';
+    // ابتدای ماه شمسی جاری
+    _startDate = PersianDateHelper.dateOnly(
+      Jalali(now.year, now.month, 1).toDateTime(),
+    );
+    _endDate = PersianDateHelper.dateOnly(DateTime.now());
   }
 
   Future<void> _pickJalaliDate({required bool isStart}) async {
-    final initial = (isStart ? _startDate : _endDate).toJalali();
-    var year = initial.year;
-    var month = initial.month;
-    var day = initial.day;
-
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final monthLength = Jalali(year, month).monthLength;
-            if (day > monthLength) day = monthLength;
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: AlertDialog(
-                title:
-                    Text(isStart ? 'انتخاب تاریخ شروع' : 'انتخاب تاریخ پایان'),
-                content: Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: year,
-                        decoration: const InputDecoration(labelText: 'سال'),
-                        items: List.generate(
-                          Jalali.now().year - 1399,
-                          (index) => 1400 + index,
-                        )
-                            .map((value) => DropdownMenuItem(
-                                  value: value,
-                                  child: Text('$value'),
-                                ))
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => year = value);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: month,
-                        decoration: const InputDecoration(labelText: 'ماه'),
-                        items: List.generate(12, (index) => index + 1)
-                            .map((value) => DropdownMenuItem(
-                                  value: value,
-                                  child: Text(_monthNames[value - 1]),
-                                ))
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => month = value);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: day,
-                        decoration: const InputDecoration(labelText: 'روز'),
-                        items: List.generate(monthLength, (index) => index + 1)
-                            .map((value) => DropdownMenuItem(
-                                  value: value,
-                                  child: Text('$value'),
-                                ))
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => day = value);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('لغو'),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('تأیید'),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+    final picked = await PersianDateHelper.pickDate(
+      context,
+      initialDate: isStart ? _startDate : _endDate,
     );
+    if (picked == null) return;
 
-    if (result == true) {
-      final picked = Jalali(year, month, day).toDateTime();
-      setState(() {
-        if (isStart) {
-          _startDate = DateTime(picked.year, picked.month, picked.day);
-          if (_startDate.isAfter(_endDate)) {
-            _endDate = DateTime(picked.year, picked.month, picked.day, 23, 59);
-          }
-        } else {
-          _endDate = DateTime(picked.year, picked.month, picked.day, 23, 59);
-          if (_endDate.isBefore(_startDate)) {
-            _startDate = DateTime(picked.year, picked.month, picked.day);
-          }
+    setState(() {
+      if (isStart) {
+        _startDate = picked;
+        if (_startDate.isAfter(_endDate)) {
+          _endDate = picked;
         }
-      });
-    }
+      } else {
+        _endDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59);
+        if (_endDate.isBefore(_startDate)) {
+          _startDate = PersianDateHelper.dateOnly(picked);
+        }
+      }
+    });
   }
 
   Widget _buildDateFilters() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        child: Row(
           children: [
-            const Text(
-              'بازه گزارش',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pickJalaliDate(isStart: true),
+                icon: const Icon(Icons.date_range),
+                label: Text(
+                  'از: ${PersianDateHelper.format(_startDate)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickJalaliDate(isStart: true),
-                    icon: const Icon(Icons.date_range),
-                    label: Text('از: ${_formatJalali(_startDate)}'),
-                  ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pickJalaliDate(isStart: false),
+                icon: const Icon(Icons.event),
+                label: Text(
+                  'تا: ${PersianDateHelper.format(_endDate)}',
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickJalaliDate(isStart: false),
-                    icon: const Icon(Icons.event),
-                    label: Text('تا: ${_formatJalali(_endDate)}'),
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -199,27 +89,30 @@ class _ReportScreenState extends State<ReportScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('گزارش‌ها'),
+          title: const Text('گزارش هزینه‌ها'),
           backgroundColor: const Color(0xFF0D7377),
           foregroundColor: Colors.white,
         ),
         body: Consumer<ExpenseProvider>(
-          builder: (context, provider, _) {
+          builder: (context, provider, child) {
             final categories = provider.getCategoryTotals(
               start: _startDate,
               end: _endDate,
             );
-            final filteredTotal = categories.values.fold<double>(
-              0,
-              (sum, value) => sum + value,
-            );
+            final filteredTotal =
+                categories.values.fold(0.0, (sum, v) => sum + v);
+
             if (categories.isEmpty) {
               return Column(
                 children: [
-                  _buildDateFilters(),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: _buildDateFilters(),
+                  ),
                   const Expanded(
                     child: Center(
-                        child: Text('داده‌ای برای بازه انتخابی وجود ندارد')),
+                      child: Text('در این بازه هزینه‌ای ثبت نشده است'),
+                    ),
                   ),
                 ],
               );
@@ -230,9 +123,10 @@ class _ReportScreenState extends State<ReportScreen> {
               Colors.orange,
               Colors.blue,
               Colors.purple,
-              Colors.green,
               Colors.red,
-              Colors.amber,
+              Colors.green,
+              Colors.indigo,
+              Colors.brown,
             ];
 
             final pieSections = categories.entries.map((e) {

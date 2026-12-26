@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shamsi_date/shamsi_date.dart';
+import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../providers/expense_provider.dart';
 import '../utils/currency_formatter.dart';
+import '../utils/persian_date_helper.dart';
 import 'add_expense_screen.dart';
 import 'report_screen.dart';
 import 'settings_screen.dart';
@@ -55,9 +56,9 @@ class _HomeScreenState extends State<HomeScreen> {
               return const Center(child: Text('هنوز هزینه‌ای ثبت نشده است'));
             }
             final now = Jalali.now();
-            final monthlyTotal = provider.getTotalForMonth(
-              now.toGregorian().year,
-              now.toGregorian().month,
+            final monthlyTotal = provider.getTotalForJalaliMonth(
+              now.year,
+              now.month,
             );
 
             return Column(
@@ -67,8 +68,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.all(16),
                   color: Colors.teal.shade50,
                   child: Text(
-                    'مجموع این ماه: ${formatCurrency(monthlyTotal)} تومان',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    'مجموع این ماه (${now.formatter.mN} ${now.year}): ${formatCurrency(monthlyTotal)} تومان',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -78,45 +82,84 @@ class _HomeScreenState extends State<HomeScreen> {
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
                         columns: const [
-                          DataColumn(label: Text('مبلغ (تومان)', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('دسته‌بندی', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('توضیحات', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('تاریخ', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('عملیات', style: TextStyle(fontWeight: FontWeight.bold))),
+                          DataColumn(
+                            label: Text(
+                              'مبلغ (تومان)',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'دسته‌بندی',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'توضیحات',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'تاریخ',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'عملیات',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
                         ],
                         rows: provider.expenses.map((expense) {
-                          final jalali = expense.date.toJalali();
                           return DataRow(
                             cells: [
                               DataCell(
                                 Text(
                                   formatCurrency(expense.amount),
-                                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red,
+                                  ),
                                 ),
                                 onTap: () => Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => AddExpenseScreen(expense: expense)),
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AddExpenseScreen(expense: expense),
+                                  ),
                                 ),
                               ),
                               DataCell(
                                 Text(expense.category),
                                 onTap: () => Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => AddExpenseScreen(expense: expense)),
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AddExpenseScreen(expense: expense),
+                                  ),
                                 ),
                               ),
                               DataCell(
                                 Text(expense.description),
                                 onTap: () => Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => AddExpenseScreen(expense: expense)),
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AddExpenseScreen(expense: expense),
+                                  ),
                                 ),
                               ),
                               DataCell(
-                                Text('${jalali.year}/${jalali.month}/${jalali.day}'),
+                                Text(PersianDateHelper.format(expense.date)),
                                 onTap: () => Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => AddExpenseScreen(expense: expense)),
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AddExpenseScreen(expense: expense),
+                                  ),
                                 ),
                               ),
                               DataCell(
@@ -124,14 +167,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
-                                      icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                                      icon: const Icon(
+                                        Icons.edit,
+                                        size: 20,
+                                        color: Colors.blue,
+                                      ),
                                       onPressed: () => Navigator.push(
                                         context,
-                                        MaterialPageRoute(builder: (_) => AddExpenseScreen(expense: expense)),
+                                        MaterialPageRoute(
+                                          builder: (_) => AddExpenseScreen(
+                                            expense: expense,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                                      icon: const Icon(
+                                        Icons.delete,
+                                        size: 20,
+                                        color: Colors.red,
+                                      ),
                                       onPressed: () {
                                         showDialog(
                                           context: context,
@@ -140,17 +195,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                             content: Text(expense.description),
                                             actions: [
                                               TextButton(
-                                                onPressed: () => Navigator.pop(ctx),
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx),
                                                 child: const Text('لغو'),
                                               ),
                                               TextButton(
                                                 onPressed: () {
                                                   if (expense.id != null) {
-                                                    provider.deleteExpense(expense.id!);
+                                                    provider.deleteExpense(
+                                                      expense.id!,
+                                                    );
                                                   }
                                                   Navigator.pop(ctx);
                                                 },
-                                                child: const Text('حذف', style: TextStyle(color: Colors.red)),
+                                                child: const Text(
+                                                  'حذف',
+                                                  style: TextStyle(
+                                                    color: Colors.red,
+                                                  ),
+                                                ),
                                               ),
                                             ],
                                           ),
