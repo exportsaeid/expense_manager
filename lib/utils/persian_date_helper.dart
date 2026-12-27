@@ -23,6 +23,16 @@ class PersianDateHelper {
     return '${j.year}/${j.month.toString().padLeft(2, '0')}/${j.day.toString().padLeft(2, '0')}';
   }
 
+  /// نمایش تاریخ، ساعت، دقیقه و ثانیه شمسی
+  static String formatWithTime(DateTime date) {
+    final dateText = format(date);
+    final timeText =
+        '${date.hour.toString().padLeft(2, '0')}:'
+        '${date.minute.toString().padLeft(2, '0')}:'
+        '${date.second.toString().padLeft(2, '0')}';
+    return '$dateText - $timeText';
+  }
+
   /// تبدیل DateTime به رشته کامل شمسی (مثلاً پنجشنبه ۴ دی ۱۴۰۴)
   static String formatFull(DateTime date) {
     return _j(date).formatFullDate();

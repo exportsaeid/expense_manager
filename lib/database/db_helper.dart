@@ -45,7 +45,10 @@ class DBHelper {
 
   Future<List<Expense>> getAllExpenses() async {
     final db = await instance.database;
-    final result = await db.query('expenses', orderBy: 'date DESC');
+    final result = await db.query(
+      'expenses',
+      orderBy: 'date DESC, id DESC',
+    );
     return result.map((map) => Expense.fromMap(map)).toList();
   }
 
@@ -55,7 +58,7 @@ class DBHelper {
       'expenses',
       where: 'date >= ? AND date <= ?',
       whereArgs: [start.toIso8601String(), end.toIso8601String()],
-      orderBy: 'date DESC',
+      orderBy: 'date DESC, id DESC',
     );
     return result.map((map) => Expense.fromMap(map)).toList();
   }

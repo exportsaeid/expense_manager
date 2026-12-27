@@ -12,6 +12,11 @@ class ExpenseProvider with ChangeNotifier {
   Future<void> loadExpenses() async {
     try {
       _expenses = await _dbHelper.getAllExpenses();
+      _expenses.sort((a, b) {
+        final dateComparison = b.date.compareTo(a.date);
+        if (dateComparison != 0) return dateComparison;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading expenses: $e');

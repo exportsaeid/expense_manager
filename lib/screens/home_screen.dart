@@ -153,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               DataCell(
-                                Text(PersianDateHelper.format(expense.date)),
+                                Text(PersianDateHelper.formatWithTime(expense.date)),
                                 onTap: () => Navigator.push(
                                   context,
                                   MaterialPageRoute(

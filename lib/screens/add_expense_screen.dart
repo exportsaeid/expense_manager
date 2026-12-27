@@ -82,12 +82,24 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         return;
       }
       final desc = _descController.text.trim();
+      final originalDate = widget.expense?.date;
+      final timeSource = originalDate ?? DateTime.now();
+      final dateToSave = DateTime(
+        _selectedDate.year,
+        _selectedDate.month,
+        _selectedDate.day,
+        timeSource.hour,
+        timeSource.minute,
+        timeSource.second,
+        timeSource.millisecond,
+        timeSource.microsecond,
+      );
       final expense = Expense(
         id: widget.expense?.id,
         amount: amount,
         category: _category,
         description: desc.isEmpty ? _category : desc,
-        date: _selectedDate,
+        date: dateToSave,
         note: _noteController.text.trim().isEmpty
             ? null
             : _noteController.text.trim(),
